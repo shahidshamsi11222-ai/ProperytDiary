@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>پراپرٹی وائس ڈائری (AI Pro)</title>
+    <style>
+        :root {
+            --primary: #0f766e;
+            --primary-dark: #115e59;
+            --accent: #dc2626;
+            --pause: #d97706;
+            --bg: #f1f5f9;
+            --card: #ffffff;
+            --text: #1e293b;
+        }
+        * { box-sizing: border-box; font-family: system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif; }
+        body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 85px; }
+        header {
+            background: var(--primary); color: white; padding: 14px 16px;
+            display: flex; justify-content: space-between; align-items: center;
+            position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+        }
+        header h1 { margin: 0; font-size: 1.15rem; }
+        .icon-btn {
+            background: rgba(255,255,255,0.2); border: none; color: white;
+            padding: 8px 12px; border-radius: 8px; cursor: pointer; font-size: 0.88rem;
+        }
+        .container { max-width: 620px; margin: 0 auto; padding: 15px; }
+
+        /* API Settings Panel */
+        .settings-box {
+            background: #fffbeb; border: 1px solid #fcd34d; padding: 15px;
+            border-radius: 12px; margin-bottom: 15px; display: none;
+        }
+        .settings-box.active { display: block; }
+        .settings-box input {
+            width: 100%; padding: 10px; margin: 8px 0; border: 1px solid #cbd5e1;
+            border-radius: 8px; direction: ltr;
+        }
+
+        /* Recorder Section */
+        .recorder-card {
+            background: var(--card); border-radius: 16px; padding: 20px;
+            text-align: center; box-shadow: 0 4px 12px rgba(0,0,0,0.06); margin-bottom: 16px;
+        }
+        .rec-controls {
+            display: flex; justify-content: center; align-items: center; gap: 14px;
+        }
+        .record-btn {
+            width: 78px; height: 78px; border-radius: 50%; border: none;
+            background: var(--primary); color: white; font-size: 1.9rem;
+            cursor: pointer; box-shadow: 0 4px 15px rgba(15, 118, 110, 0.35);
+            transition: all 0.2s; display: inline-flex; align-items: center; justify-content: center;
+        }
+        .record-btn.recording {
+            background: var(--accent); animation: pulse 1.2s infinite;
+        }
+        .record-btn.paused {
+            background: var(--pause); animation: none;
+        }
+        .pause-btn {
+            padding: 12px 16px; border-radius: 12px; border: none;
+            background: #e2e8f0; color: #0f172a; font-weight: bold;
+            font-size: 0.92rem; cursor: pointer; display: none;
+        }
+        .pause-btn.visible { display: inline-block; }
+
+        @keyframes pulse {
+            0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.65); }
+            70% { transform: scale(1.05); box-shadow: 0 0 0 14px rgba(220, 38, 38, 0); }
+            100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
+        }
+
+        .status-text { margin-top: 12px; font-weight: bold; color: #475569; min-height: 24px; }
+        .lang-badge {
+            display: inline-block; background: #e2e8f0; padding: 4px 10px;
+            border-radius: 20px; font-size: 0.78rem; margin-top: 8px; color: #334155;
+        }
+
+        /* Filter Tabs */
+        .filter-bar {
+            display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 12px;
+            scrollbar-width: none;
+        }
+        .filter-bar::-webkit-scrollbar { display: none; }
+        .filter-btn {
+            background: white; border: 1px solid #cbd5e1; color: #334155;
+            padding: 8px 14px; border-radius: 20px; font-size: 0.88rem; font-weight: bold;
+            cursor: pointer; white-space: nowrap; transition: 0.15s;
+        }
+        .filter-btn.active {
+            background: var(--primary); color: white; border-color: var(--primary);
+        }
+
+        /* Search Bar */
+        .search-bar {
+            width: 100%; padding: 12px 15px; border-radius: 12px; border: 1px solid #cbd5e1;
+            margin-bottom: 15px; font-size: 0.98rem; background: white;
+        }
+
+        /* Property Cards */
+        .prop-card {
+            background: var(--card); border-radius: 14px; padding: 16px;
+            margin-bottom: 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            border-right: 5px solid var(--primary);
+        }
+        .prop-header {
+            display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 1px solid #e2e8f0; padding-bottom: 8px; margin-bottom: 10px;
+        }
+        .prop-type {
+            background: var(--primary); color: white; padding: 4px 12px;
+            border-radius: 8px; font-weight: bold; font-size: 0.9rem;
+        }
+        .prop-date { font-size: 0.78rem; color: #64748b; }
+        .prop-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+        .prop-item { background: #f8fafc; padding: 8px 10px; border-radius: 8px; }
+        .prop-label { font-size: 0.75rem; color: #64748b; display: block; }
+        .prop-val { font-weight: bold; font-size: 0.95rem; color: #0f172a; }
+        .prop-notes {
+            background: #f0fdf4; border: 1px solid #bbf7d0; padding: 10px;
+            border-radius: 8px; font-size: 0.9rem; margin-bottom: 10px; line-height: 1.55;
+        }
+        .raw-transcript {
+            font-size: 0.82rem; color: #475569; background: #f1f5f9;
+            padding: 8px 10px; border-radius: 8px; margin-bottom: 10px;
+        }
+        audio { width: 100%; height: 36px; margin-bottom: 10px; }
+        .card-actions { display: flex; gap: 8px; }
+        .btn-sm {
+            flex: 1; padding: 9px; border: none; border-radius: 8px; cursor: pointer;
+            font-weight: bold; font-size: 0.86rem;
+        }
+        .btn-wa { background: #16a34a; color: white; }
+        .btn-del { background: #fee2e2; color: #b91c1c; flex: 0.4; }
+        .empty-state {
+            text-align: center; padding: 30px 15px; color: #64748b;
+            background: white; border-radius: 14px;
+        }
+        .loader {
+            display: none; border: 4px solid #f3f3f3; border-top: 4px solid var(--primary);
+            border-radius: 50%; width: 32px; height: 32px; animation: spin 1s linear infinite;
+            margin: 12px auto 4px auto;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>🏢 پراپرٹی وائس ڈائری</h1>
+    <button class="icon-btn" onclick="toggleSettings()">⚙️ API سیٹنگ</button>
+</header>
+
+<div class="container">
+    <!-- API Key Settings -->
+    <div id="settingsBox" class="settings-box">
+        <strong>Groq مفت API Key درج کریں:</strong>
+        <p style="font-size: 0.82rem; margin: 5px 0; color: #78350f;">
+            یہ Key صرف آپ کے فون میں محفوظ رہتی ہے۔ مفت Key کے لیے console.groq.com استعمال کریں۔
+        </p>
+        <input type="password" id="apiKeyInput" placeholder="gsk_...">
+        <button class="btn-sm btn-wa" style="width:100%" onclick="saveApiKey()">محفوظ کریں</button>
+    </div>
+
+    <!-- Recorder Box -->
+    <div class="recorder-card">
+        <div class="rec-controls">
+            <button id="recordBtn" class="record-btn" onclick="toggleRecording()" title="ریکارڈ / مکمل کریں">🎙️</button>
+            <button id="pauseBtn" class="pause-btn" onclick="togglePause()">⏸️ روکیں</button>
+        </div>
+        <div id="statusText" class="status-text">بات ریکارڈ کرنے کے لیے مائیک دبائیں</div>
+        <div id="loader" class="loader"></div>
+        <div class="lang-badge">اردو • پنجابی • English • العربية</div>
+    </div>
+
+    <!-- Category Filter Buttons -->
+    <div class="filter-bar">
+        <button class="filter-btn active" data-cat="ALL" onclick="setFilter('ALL', this)">سب ریکارڈز</button>
+        <button class="filter-btn" data-cat="مکان" onclick="setFilter('مکان', this)">🏠 مکان / گھر</button>
+        <button class="filter-btn" data-cat="دکان" onclick="setFilter('دکان', this)">🏪 دکان / کمرشل</button>
+        <button class="filter-btn" data-cat="پلاٹ" onclick="setFilter('پلاٹ', this)">📐 پلاٹ / زمین</button>
+        <button class="filter-btn" data-cat="دیگر" onclick="setFilter('دیگر', this)">📌 دیگر / کرایہ</button>
+    </div>
+
+    <!-- Search -->
+    <input type="text" id="searchInput" class="search-bar" placeholder="🔍 لوکیشن، مرلہ، قیمت یا تفصیل تلاش کریں..." onkeyup="renderCards()">
+
+    <!-- Saved Records List -->
+    <div id="recordsList"></div>
+</div>
+
+<script>
+    let mediaRecorder;
+    let audioChunks = [];
+    let recState = "IDLE"; // IDLE | RECORDING | PAUSED
+    let activeFilter = "ALL";
+    let db;
+
+    const request = indexedDB.open("PropertyVoiceDB", 1);
+    request.onupgradeneeded = (e) => {
+        db = e.target.result;
+        db.createObjectStore("records", { keyPath: "id", autoIncrement: true });
+    };
+    request.onsuccess = (e) => {
+        db = e.target.result;
+        renderCards();
+    };
+
+    window.onload = () => {
+        const savedKey = localStorage.getItem("groq_api_key");
+        if (savedKey) {
+            document.getElementById("apiKeyInput").value = savedKey;
+        } else {
+            document.getElementById("settingsBox").classList.add("active");
+        }
+    };
+
+    function toggleSettings() {
+        document.getElementById("settingsBox").classList.toggle("active");
+    }
+
+    function saveApiKey() {
+        const key = document.getElementById("apiKeyInput").value.trim();
+        if (key) {
+            localStorage.setItem("groq_api_key", key);
+            document.getElementById("settingsBox").classList.remove("active");
+            alert("API Key محفوظ ہو گئی ہے!");
+        }
+    }
+
+    function setFilter(cat, btnEl) {
+        activeFilter = cat;
+        document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+        btnEl.classList.add("active");
+        renderCards();
+    }
+
+    async function toggleRecording() {
+        const apiKey = localStorage.getItem("groq_api_key");
+        if (!apiKey) {
+            alert("براہ کرم پہلے اوپر ⚙️ API سیٹنگ میں اپنی مفت Groq API Key درج کریں۔");
+            document.getElementById("settingsBox").classList.add("active");
+            return;
+        }
+
+        const recBtn = document.getElementById("recordBtn");
+        const pauseBtn = document.getElementById("pauseBtn");
+        const statusText = document.getElementById("statusText");
+
+        if (recState === "IDLE") {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                mediaRecorder = new MediaRecorder(stream);
+                audioChunks = [];
+
+                mediaRecorder.ondataavailable = event => {
+                    if (event.data && event.data.size > 0) {
+                        audioChunks.push(event.data);
+                    }
+                };
+
+                mediaRecorder.onstop = async () => {
+                    const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+                    stream.getTracks().forEach(track => track.stop());
+                    await processAudioWithAI(audioBlob, apiKey);
+                };
+
+                mediaRecorder.start();
+                recState = "RECORDING";
+                recBtn.className = "record-btn recording";
+                recBtn.innerText = "⏹️";
+                pauseBtn.className = "pause-btn visible";
+                pauseBtn.innerText = "⏸️ روکیں";
+                statusText.innerText = "ریکارڈنگ جاری ہے... مکمل کرنے کے لیے ⏹️ دبائیں";
+            } catch (err) {
+                alert("مائیکروفون کی اجازت درکار ہے: " + err.message);
+            }
+        } else if (recState === "RECORDING" || recState === "PAUSED") {
+            recState = "IDLE";
+            pauseBtn.className = "pause-btn";
+            recBtn.className = "record-btn";
+            recBtn.innerText = "🎙️";
+            statusText.innerText = "AI آواز کو سمجھ کر ترتیب دے رہا ہے...";
+            document.getElementById("loader").style.display = "block";
+            if (mediaRecorder && mediaRecorder.state !== "inactive") {
+                mediaRecorder.stop();
+            }
+        }
+    }
+
+    function togglePause() {
+        if (!mediaRecorder) return;
+        const recBtn = document.getElementById("recordBtn");
+        const pauseBtn = document.getElementById("pauseBtn");
+        const statusText = document.getElementById("statusText");
+
+        if (recState === "RECORDING" && mediaRecorder.state === "recording") {
+            mediaRecorder.pause();
+            recState = "PAUSED";
+            recBtn.className = "record-btn paused";
+            pauseBtn.innerText = "▶️ جاری رکھیں";
+            statusText.innerText = "ریکارڈنگ عارضی طور پر رکی ہوئی ہے";
+        } else if (recState === "PAUSED" && mediaRecorder.state === "paused") {
+            mediaRecorder.resume();
+            recState = "RECORDING";
+            recBtn.className = "record-btn recording";
+            pauseBtn.innerText = "⏸️ روکیں";
+            statusText.innerText = "ریکارڈنگ دوبارہ جاری ہے...";
+        }
+    }
+
+    function normalizeCategory(rawType) {
+        const t = (rawType || "").toLowerCase();
+        if (t.includes("مکان") || t.includes("گھر") || t.includes("house") || t.includes("home") || t.includes("فلیٹ")) return "مکان";
+        if (t.includes("دکان") || t.includes("shop") || t.includes("کمرشل") || t.includes("پلازہ") || t.includes("آفس")) return "دکان";
+        if (t.includes("پلاٹ") || t.includes("plot") || t.includes("زمین") || t.includes("land")) return "پلاٹ";
+        return "دیگر";
+    }
+
+    async function processAudioWithAI(audioBlob, apiKey) {
+        try {
+            const formData = new FormData();
+            formData.append("file", audioBlob, "recording.webm");
+            formData.append("model", "whisper-large-v3");
+            formData.append("prompt", "Real estate property discussion in Urdu, Punjabi, English, or Arabic. Terms: marla, kanal, plot, makan, dukan, demand, rent, kiraya, phase, block.");
+
+            const transRes = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {
+                method: "POST",
+                headers: { "Authorization": `Bearer ${apiKey}` },
+                body: formData
+            });
+
+            if (!transRes.ok) throw new Error("آواز کو تحریر میں بدلنے میں مسئلہ آیا۔ API Key چیک کریں۔");
+            const transData = await transRes.json();
+            const rawText = transData.text;
+
+            const systemPrompt = `You are a smart real estate assistant in Pakistan. Analyze the conversation transcript (which may be in Punjabi, Urdu, English, or Arabic) and extract property details into clean, structured Urdu JSON.
+CRITICAL RULE: DO NOT extract, include, or mention any phone numbers or mobile numbers anywhere in any field.
+Return ONLY valid JSON with these exact keys:
+{
+  "property_type": "مکان / دکان / پلاٹ / فلیٹ / زرعی زمین / کرایہ وغیرہ",
+  "category": "مکان یا دکان یا پلاٹ یا دیگر میں سے ایک",
+  "location": "علاقہ، سوسائٹی، فیز یا بلاک",
+  "size": "رقبہ (مرلہ، کنال، مربع فٹ وغیرہ)",
+  "price_demand": "ڈیمانڈ، قیمت یا کرایہ",
+  "person_name": "ڈیلر یا مالک کا صرف نام (اگر بتایا گیا ہو، ورنہ 'نامعلوم' لکھیں - کوئی فون نمبر ہرگز نہ لکھیں)",
+  "features_notes": "اہم خصوصیات، شرائط، کارنر، گیس/بجلی، کمیشن یا گفتگو کا خلاصہ صاف اردو میں"
+}`;
+
+            const chatRes = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+                method: "POST",
+                headers: {
+                    "Authorization": `Bearer ${apiKey}`,
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    model: "llama-3.3-70b-versatile",
+                    messages: [
+                        { role: "system", content: systemPrompt },
+                        { role: "user", content: rawText }
+                    ],
+                    response_format: { type: "json_object" },
+                    temperature: 0.2
+                })
+            });
+
+            if (!chatRes.ok) throw new Error("ڈیٹا ترتیب دینے میں مسئلہ آیا۔");
+            const chatData = await chatRes.json();
+            const structured = JSON.parse(chatData.choices[0].message.content);
+            structured.category = normalizeCategory(structured.category || structured.property_type);
+
+            const record = {
+                date: new Date().toLocaleString('ur-PK'),
+                rawText: rawText,
+                details: structured,
+                audio: audioBlob
+            };
+
+            const tx = db.transaction("records", "readwrite");
+            tx.objectStore("records").add(record);
+            tx.oncomplete = () => {
+                document.getElementById("loader").style.display = "none";
+                document.getElementById("statusText").innerText = "✅ ریکارڈ محفوظ ہو گیا!";
+                renderCards();
+            };
+
+        } catch (error) {
+            document.getElementById("loader").style.display = "none";
+            document.getElementById("statusText").innerText = "❌ خرابی: " + error.message;
+        }
+    }
+
+    function renderCards() {
+        const list = document.getElementById("recordsList");
+        const query = document.getElementById("searchInput").value.toLowerCase();
+        list.innerHTML = "";
+        let count = 0;
+
+        const tx = db.transaction("records", "readonly");
+        const store = tx.objectStore("records");
+        const req = store.openCursor(null, "prev");
+
+        req.onsuccess = (e) => {
+            const cursor = e.target.result;
+            if (cursor) {
+                const item = cursor.value;
+                const d = item.details;
+                const cat = d.category || normalizeCategory(d.property_type);
+                const searchable = `${d.property_type} ${d.location} ${d.size} ${d.price_demand} ${d.person_name} ${d.features_notes} ${item.rawText}`.toLowerCase();
+
+                const matchesCat = (activeFilter === "ALL") || (cat === activeFilter);
+                const matchesQuery = !query || searchable.includes(query);
+
+                if (matchesCat && matchesQuery) {
+                    count++;
+                    const audioUrl = URL.createObjectURL(item.audio);
+                    const card = document.createElement("div");
+                    card.className = "prop-card";
+                    card.innerHTML = `
+                        <div class="prop-header">
+                            <span class="prop-type">${d.property_type || 'پراپرٹی'}</span>
+                            <span class="prop-date">${item.date}</span>
+                        </div>
+                        <div class="prop-grid">
+                            <div class="prop-item">
+                                <span class="prop-label">📍 لوکیشن / بلاک</span>
+                                <span class="prop-val">${d.location || '-'}</span>
+                            </div>
+                            <div class="prop-item">
+                                <span class="prop-label">📐 رقبہ / سائز</span>
+                                <span class="prop-val">${d.size || '-'}</span>
+                            </div>
+                            <div class="prop-item">
+                                <span class="prop-label">💰 ڈیمانڈ / قیمت</span>
+                                <span class="prop-val">${d.price_demand || '-'}</span>
+                            </div>
+                            <div class="prop-item">
+                                <span class="prop-label">👤 حوالہ (نام)</span>
+                                <span class="prop-val">${d.person_name || '-'}</span>
+                            </div>
+                        </div>
+                        <div class="prop-notes">
+                            <strong>📝 تفصیل و شرائط:</strong><br>${d.features_notes || '-'}
+                        </div>
+                        <details class="raw-transcript">
+                            <summary>🗣️ اصل گفتگو کی تحریر دیکھیں</summary>
+                            <p style="margin:5px 0 0 0;">${item.rawText}</p>
+                        </details>
+                        <audio controls src="${audioUrl}"></audio>
+                        <div class="card-actions">
+                            <button class="btn-sm btn-wa" onclick='shareWhatsApp(${JSON.stringify(d)})'>📲 واٹس ایپ شیئر</button>
+                            <button class="btn-sm btn-del" onclick="deleteRecord(${item.id})">🗑️ حذف</button>
+                        </div>
+                    `;
+                    list.appendChild(card);
+                }
+                cursor.continue();
+            } else if (count === 0) {
+                list.innerHTML = `<div class="empty-state">اس فلٹر یا تلاش کے مطابق کوئی ریکارڈ نہیں ملا۔</div>`;
+            }
+        };
+    }
+
+    function shareWhatsApp(d) {
+        const text = `*🏢 پراپرٹی تفصیل*\n` +
+                     `*قسم:* ${d.property_type || '-'}\n` +
+                     `*لوکیشن:* ${d.location || '-'}\n` +
+                     `*سائز:* ${d.size || '-'}\n` +
+                     `*ڈیمانڈ:* ${d.price_demand || '-'}\n` +
+                     `*تفصیل:* ${d.features_notes || '-'}`;
+        window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+    }
+
+    function deleteRecord(id) {
+        if (confirm("کیا آپ واقعی یہ ریکارڈ حذف کرنا چاہتے ہیں؟")) {
+            const tx = db.transaction("records", "readwrite");
+            tx.objectStore("records").delete(id);
+            tx.oncomplete = () => renderCards();
+        }
+    }
+</script>
+
+</body>
+</html>
